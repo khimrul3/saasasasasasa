@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{margin:0;font-family:sans-serif;background:linear-gradient(135deg,#FFD700,#FFC107);text-align:center}
+h1{font-size:36px}
+#messages{height:50vh;overflow:auto;background:#fff;margin:10px;border-radius:10px;padding:10px}
+.btn{padding:10px 20px;margin:10px;border:none;border-radius:25px;background:#000;color:#FFD700}
+input{padding:10px;border-radius:10px;border:none;width:70%}
+#typing{font-size:14px;color:#555}
+</style>
+</head>
+<body>
+
+<h1>Chat</h1>
+<h3 id="partner"></h3>
+
+<div id="start">
+<input id="name" placeholder="Nickname"><br>
+<button class="btn" onclick="join('male')">Male</button>
+<button class="btn" onclick="join('female')">Female</button>
+</div>
+
+<div id="chat" style="display:none">
+<div id="messages"></div>
+<div id="typing"></div>
+<input id="msg" oninput="typingEvent()">
+<button class="btn" onclick="send()">Send</button>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket=io();
+let typingTimeout;
+
+function join(g){
+socket.emit("join",{name:name.value,gender:g});
+start.style.display="none";
+chat.style.display="block";
+}
+
+function send(){
+let m=msg.value;
+socket.emit("msg",m);
+
+let d=document.createElement("div");
+d.innerText="You: "+m;
+messages.appendChild(d);
+
+msg.value="";
+socket.emit("stopTyping");
+}
+
+function typingEvent(){
+socket.emit("typing");
+
+clearTimeout(typingTimeout);
+typingTimeout=setTimeout(()=>{
+socket.emit("stopTyping");
+},1000);
+}
+
+socket.on("msg",(data)=>{
+let d=document.createElement("div");
+d.innerText=data.name+": "+data.text;
+messages.appendChild(d);
+});
+
+socket.on("partnerName",(n)=>{
+partner.innerText="Chatting with: "+n;
+});
+
+socket.on("typing",(n)=>{
+typing.innerText=n+" is typing...";
+});
+
+socket.on("stopTyping",()=>{
+typing.innerText="";
+});
+</script>
+
+</body>
+</html>
